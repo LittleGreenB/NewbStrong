@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NerdStrength Workout Configurator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root{
+    --bg:#0e0b1f; --panel:#181231; --ink:#f4f1ff; --muted:#a99fd6;
+    --accent:#ffcc33; --accent2:#ff4f81; --good:#3ddc97; --bad:#ff5c5c;
+    --line:#2c2350; --boss:#ff4f81;
+    --poster-bg:#fffef8; --poster-ink:#16121f; --poster-line:#16121f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Trebuchet MS",Verdana,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,#2a1d5e 0%,transparent 60%),
+               radial-gradient(900px 500px at 110% 10%,#5e1d47 0%,transparent 55%),
+               var(--bg);
+    color:var(--ink); min-height:100vh;
+  }
+  header.app{
+    text-align:center; padding:28px 16px 10px;
+  }
+  header.app h1{
+    margin:0; font-size:clamp(28px,5vw,46px); letter-spacing:2px;
+    text-transform:uppercase; color:var(--accent);
+    text-shadow:0 0 18px rgba(255,204,51,.45), 3px 3px 0 var(--accent2);
+  }
+  header.app p{color:var(--muted); margin:6px 0 0; font-size:15px;}
+  .wrap{
+    display:grid; grid-template-columns:380px 1fr; gap:22px;
+    max-width:1280px; margin:18px auto; padding:0 18px 60px;
+  }
+  @media(max-width:920px){.wrap{grid-template-columns:1fr;}}
+
+  /* ---------- Configurator ---------- */
+  .config{
+    background:linear-gradient(180deg,var(--panel),#120d29);
+    border:1px solid var(--line); border-radius:18px; padding:20px;
+    height:fit-content; position:sticky; top:14px;
+  }
+  .config h2{
+    margin:0 0 14px; font-size:18px; text-transform:uppercase;
+    letter-spacing:1px; color:var(--accent2);
+  }
+  .field{margin-bottom:18px;}
+  .field>label{
+    display:block; font-weight:bold; margin-bottom:8px; font-size:13px;
+    text-transform:uppercase; letter-spacing:1px; color:var(--accent);
+  }
+  .seg{display:flex; gap:8px; flex-wrap:wrap;}
+  .seg button, select{
+    background:#221a45; color:var(--ink); border:1px solid var(--line);
+    border-radius:10px; padding:9px 12px; cursor:pointer; font-size:14px;
+    transition:.15s;
+  }
+  .seg button:hover{border-color:var(--accent);}
+  .seg button.active{
+    background:var(--accent); color:#1a1340; border-color:var(--accent);
+    font-weight:bold;
+  }
+  select{width:100%; appearance:none;}
+  .equip-cat{
+    border:1px solid var(--line); border-radius:12px; margin-bottom:10px;
+    overflow:hidden;
+  }
+  .equip-cat>summary{
+    list-style:none; cursor:pointer; padding:10px 12px; font-weight:bold;
+    background:#221a45; display:flex; justify-content:space-between; align-items:center;
+    font-size:13px;
+  }
+  .equip-cat>summary::-webkit-details-marker{display:none;}
+  .equip-cat .items{padding:8px 12px; display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .chk{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;}
+  .chk input{accent-color:var(--accent2);}
+  .quickbtns{display:flex; gap:8px; margin-bottom:12px;}
+  .quickbtns button{
+    flex:1; background:#2a2050; color:var(--muted); border:1px solid var(--line);
+    border-radius:8px; padding:7px; font-size:12px; cursor:pointer;
+  }
+  .generate{
+    width:100%; padding:15px; font-size:17px; font-weight:bold; cursor:pointer;
+    text-transform:uppercase; letter-spacing:1px; border:none; border-radius:12px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent));
+    color:#1a1340; box-shadow:0 8px 24px rgba(255,79,129,.35);
+  }
+  .generate:hover{filter:brightness(1.08);}
+
+  /* ---------- Poster ---------- */
+  .stage{min-height:300px;}
+  .toolbar{
+    display:flex; gap:10px; justify-content:flex-end; margin-bottom:12px;
+  }
+  .toolbar button{
+    background:#221a45; color:var(--ink); border:1px solid var(--accent);
+    border-radius:10px; padding:10px 16px; cursor:pointer; font-weight:bold;
+    font-size:13px; text-transform:uppercase; letter-spacing:.5px;
+  }
+  .toolbar button:hover{background:var(--accent); color:#1a1340;}
+
+  .placeholder{
+    text-align:center; color:var(--muted); padding:80px 20px;
+    border:2px dashed var(--line); border-radius:18px;
+  }
+  .placeholder .big{font-size:54px;}
+
+  .poster{
+    background:var(--poster-bg); color:var(--poster-ink); border-radius:16px;
+    padding:34px 38px; border:3px solid var(--poster-ink);
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+    background-image:linear-gradient(rgba(0,0,0,.04) 1px,transparent 1px);
+    background-size:100% 30px;
+  }
+  .poster h2.title{
+    text-align:center; font-size:clamp(26px,4vw,40px); margin:0 0 4px;
+    text-transform:uppercase; letter-spacing:1px; line-height:1.05;
+  }
+  .poster .sub{
+    text-align:center; color:#6b5fa0; font-weight:bold; margin:0 0 18px;
+    text-transform:uppercase; font-size:13px; letter-spacing:2px;
+  }
+  .poster .meta{
+    display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;
+  }
+  .pill{
+    background:var(--poster-ink); color:var(--poster-bg); padding:5px 12px;
+    border-radius:30px; font-size:12px; font-weight:bold; text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .sec{margin:22px 0; }
+  .sec h3{
+    display:inline-block; font-size:16px; text-transform:uppercase; letter-spacing:1px;
+    margin:0 0 10px; padding:4px 12px; background:var(--poster-ink);
+    color:var(--poster-bg); border-radius:6px;
+  }
+  .brief{font-size:15px; line-height:1.5; font-style:italic;}
+  .station{
+    border:2px solid var(--poster-ink); border-radius:12px; padding:12px 14px;
+    margin-bottom:10px; position:relative; page-break-inside:avoid;
+  }
+  .station .head{display:flex; align-items:baseline; gap:10px; margin-bottom:4px;}
+  .station .num{
+    background:var(--accent2); color:#fff; min-width:30px; height:30px;
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:bold; font-size:15px;
+  }
+  .station .sname{font-size:18px; font-weight:bold; text-transform:uppercase;}
+  .station .flavor{font-style:italic; color:#5a4f86; font-size:13px; margin:2px 0 8px;}
+  .station .move{font-size:16px; font-weight:bold;}
+  .station .reps{color:var(--accent2); }
+  .station .equip{font-size:12px; color:#6b5fa0; margin-top:4px;}
+  .scaling-mini{font-size:12px; margin-top:6px; color:#1a6b4a; font-weight:bold;}
+  .event,.boss{
+    border:2px dashed var(--poster-ink); border-radius:12px; padding:14px 16px;
+    line-height:1.5;
+  }
+  .boss{border:3px solid var(--boss); background:rgba(255,79,129,.06);}
+  .boss .label{color:var(--boss); font-weight:bold; text-transform:uppercase;}
+  ul.rules{margin:6px 0 0; padding-left:20px; line-height:1.6;}
+  .victory{
+    text-align:center; font-size:18px; font-weight:bold; padding:16px;
+    border:3px double var(--poster-ink); border-radius:12px; text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .footer-note{text-align:center; color:#8479ad; font-size:11px; margin-top:18px;}
+
+  @media print{
+    body{background:#fff;}
+    .config,.toolbar,header.app{display:none !important;}
+    .wrap{display:block; padding:0; margin:0;}
+    .poster{box-shadow:none; border:2px solid #000;}
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>NerdStrength</h1>
+  <p>Themed workout configurator</p>
+</header>
+
+<div class="wrap">
+  <!-- ================= CONFIGURATOR ================= -->
+  <aside class="config">
+    <h2>⚙️ Configure your quest</h2>
+
+    <div class="field">
+      <label>Participants</label>
+      <div class="seg" id="participants">
+        <button data-val="Individual" class="active">🧍 Individual</button>
+        <button data-val="Group">👥 Group</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Workout length</label>
+      <div class="seg" id="length">
+        <button data-val="15">15 min</button>
+        <button data-val="30" class="active">30 min</button>
+        <button data-val="60">60 min</button>
+        <button data-val="90">90 min</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Difficulty</label>
+      <div class="seg" id="difficulty">
+        <button data-val="Beginner">Beginner</button>
+        <button data-val="Intermediate" class="active">Intermediate</button>
+        <button data-val="Advanced">Advanced</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Story theme</label>
+      <select id="theme"></select>
+    </div>
+
+    <div class="field">
+      <label>Equipment available</label>
+      <div class="quickbtns">
+        <button type="button" id="selAll">Select all</button>
+        <button type="button" id="selNone">Clear all</button>
+      </div>
+      <div id="equipment"></div>
+    </div>
+
+    <button class="generate" id="generate">⚔️ Forge Workout</button>
+  </aside>
+
+  <!-- ================= STAGE ================= -->
+  <main class="stage">
+    <div class="toolbar" id="toolbar" style="display:none;">
+      <button id="exportPdf">⬇️ Export to PDF (Beta)</button>
+      <button id="reroll">🎲 Re-roll</button>
+    </div>
+    <div id="output">
+      <div class="placeholder">
+        <div class="big">🗺️</div>
+        <h3>Your quest awaits</h3>
+        <p>Configure the options and hit <b>Forge Workout</b> to generate your themed mission poster.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* =================== DATA =================== */
+const THEMES = {
+  "Escape the Zombie Lab":{tag:"Outbreak Protocol",enemy:"Patient Zero",win:"breach the lab doors before the horde overruns you",verbs:["sprint past","barricade","outrun","seal","scavenge"],boss:"a mutated lab horror that feeds on hesitation"},
+  "Raid on the Dragon's Keep":{tag:"Slay the Wyrm",enemy:"the Dragon",win:"plunder the hoard and slay the dragon",verbs:["scale","siege","charge","forge","strike"],boss:"the ancient red dragon guarding the gold"},
+  "Space Station Meltdown":{tag:"Reactor Critical",enemy:"the Reactor Core",win:"stabilize the reactor and reach the escape pods",verbs:["jettison","reroute","vent","seal","launch"],boss:"the overloading fusion core in full meltdown"},
+  "Pirates of Skull Island":{tag:"Hunt for Buried Gold",enemy:"the Kraken",win:"claim the treasure and escape the cursed isle",verbs:["hoist","row","plunder","dig","board"],boss:"the colossal Kraken rising from the depths"},
+  "The Lost City of Atlantis":{tag:"Beneath the Waves",enemy:"the Leviathan",win:"reach the sunken throne and reclaim the trident",verbs:["dive","swim","pry","carry","ascend"],boss:"the Leviathan coiled around the sunken throne"},
+  "Viking Ragnarok":{tag:"The Final Battle",enemy:"Fenrir the Wolf",win:"hold the shield wall until the gods are summoned",verbs:["row the longship","raise","hammer","heave","charge"],boss:"Fenrir the great wolf at the gates of Valhalla"},
+  "Jurassic Expedition":{tag:"Survive the Park",enemy:"the T-Rex",win:"reach the helipad before the apex predators close in",verbs:["sprint from","clear","haul","leap","track"],boss:"the apex T-Rex blocking the only way out"},
+  "The Goblin King's Dungeon":{tag:"Crawl the Depths",enemy:"the Goblin King",win:"escape the dungeon with the stolen crown",verbs:["smash","squeeze through","loot","drag","climb"],boss:"the bloated Goblin King on his bone throne"},
+  "Cyberpunk Data Heist":{tag:"Jack the Mainframe",enemy:"the ICE Sentinel",win:"upload the data and ghost out before the trace completes",verbs:["hack","sprint","override","carry the drive","breach"],boss:"the ICE Sentinel security construct"},
+  "Temple of the Sun God":{tag:"Trial of Ra",enemy:"the Stone Guardian",win:"light the final altar and claim the sun stone",verbs:["climb","carry the offering","push","leap","ignite"],boss:"the awakened Stone Guardian of the inner sanctum"}
+};
+
+const EQUIPMENT = {
+  "Cardio":["Rowing machines","Exercise bikes","Treadmills","Ski ergometers","Elliptical trainers","Stair climbers","Battle ropes","Jump ropes"],
+  "Free Weights":["Dumbbells","Kettlebells","Barbells","Weight plates","Adjustable dumbbells","Medicine balls","Slam balls","Sandbags"],
+  "Functional":["Suspension trainers (TRX)","Resistance bands","Mini loop bands","Power bands","Agility ladders","Speed hurdles","Cones and markers","Sprint parachutes"],
+  "Strength":["Squat racks","Power racks","Smith machines","Bench press stations","Adjustable benches","Pull-up bars","Dip stations","Landmine attachments"],
+  "Core":["Stability balls","BOSU trainers","Ab mats","Core sliders","Pilates rings","Balance discs"],
+  "Plyometric":["Plyo boxes","Soft jump boxes","Step platforms","Rebounders"],
+  "Mobility & Recovery":["Foam rollers","Massage balls","Stretch straps","Mobility sticks","Yoga mats"],
+  "Group Accessories":["Exercise mats","Numbered station markers","Whiteboards","Interval timers","Heart-rate monitors","Water stations","Storage racks"],
+  "Combat & Conditioning":["Punching bags","Focus mitts","Kick shields","Boxing gloves","Weighted vests"]
+};
+
+/* movement library keyed by equipment -> [{move, scale, type}] */
+const MOVES = {
+  "Rowing machines":[{m:"Row for calories",s:"row at an easy pace",t:"cardio"}],
+  "Exercise bikes":[{m:"Bike sprint for calories",s:"steady spin",t:"cardio"}],
+  "Treadmills":[{m:"Treadmill sprint",s:"brisk walk on incline",t:"cardio"}],
+  "Ski ergometers":[{m:"SkiErg pulls for calories",s:"slow controlled pulls",t:"cardio"}],
+  "Elliptical trainers":[{m:"Elliptical intervals",s:"low-resistance glide",t:"cardio"}],
+  "Stair climbers":[{m:"Stair climb floors",s:"reduce the floor count",t:"cardio"}],
+  "Battle ropes":[{m:"Battle rope slams",s:"alternating waves",t:"cardio"}],
+  "Jump ropes":[{m:"Double-unders",s:"single skips",t:"cardio"}],
+  "Dumbbells":[{m:"Dumbbell thrusters",s:"use lighter bells or air squats",t:"strength"},{m:"Renegade rows",s:"drop to knees",t:"strength"}],
+  "Kettlebells":[{m:"Kettlebell swings",s:"use a lighter bell, swing to chest",t:"strength"},{m:"Goblet squats",s:"bodyweight squats",t:"strength"}],
+  "Barbells":[{m:"Barbell deadlifts",s:"empty bar or kettlebell deadlift",t:"strength"},{m:"Barbell push press",s:"empty bar",t:"strength"}],
+  "Weight plates":[{m:"Plate ground-to-overhead",s:"lighter plate",t:"strength"}],
+  "Adjustable dumbbells":[{m:"DB clean & press",s:"lower the weight",t:"strength"}],
+  "Medicine balls":[{m:"Med-ball cleans",s:"lighter ball",t:"strength"}],
+  "Slam balls":[{m:"Ball slams",s:"lighter ball, half reps",t:"cardio"}],
+  "Sandbags":[{m:"Sandbag shoulder carries",s:"shorter carry / lighter bag",t:"strength"}],
+  "Suspension trainers (TRX)":[{m:"TRX rows",s:"stand more upright",t:"strength"}],
+  "Resistance bands":[{m:"Banded pull-aparts",s:"lighter band",t:"strength"}],
+  "Mini loop bands":[{m:"Banded lateral walks",s:"fewer steps",t:"strength"}],
+  "Power bands":[{m:"Banded good-mornings",s:"lighter band",t:"strength"}],
+  "Agility ladders":[{m:"Ladder in-and-out drills",s:"slow walk-through",t:"cardio"}],
+  "Speed hurdles":[{m:"Lateral hurdle hops",s:"step over instead of hop",t:"cardio"}],
+  "Cones and markers":[{m:"Shuttle runs (cone to cone)",s:"shorter distance",t:"cardio"}],
+  "Sprint parachutes":[{m:"Resisted sprints",s:"remove chute / jog",t:"cardio"}],
+  "Squat racks":[{m:"Back squats",s:"air squats",t:"strength"}],
+  "Power racks":[{m:"Rack pulls",s:"lighter load",t:"strength"}],
+  "Smith machines":[{m:"Smith machine squats",s:"bodyweight squats",t:"strength"}],
+  "Bench press stations":[{m:"Bench press",s:"push-ups instead",t:"strength"}],
+  "Adjustable benches":[{m:"Bench step-overs",s:"lower the bench",t:"cardio"}],
+  "Pull-up bars":[{m:"Pull-ups",s:"banded or ring rows",t:"strength"}],
+  "Dip stations":[{m:"Bar dips",s:"bench dips",t:"strength"}],
+  "Landmine attachments":[{m:"Landmine rotations",s:"lighter load",t:"strength"}],
+  "Stability balls":[{m:"Stability ball pikes",s:"knee tucks",t:"core"}],
+  "BOSU trainers":[{m:"BOSU mountain climbers",s:"slow tempo",t:"core"}],
+  "Ab mats":[{m:"Sit-ups",s:"crunches",t:"core"}],
+  "Core sliders":[{m:"Slider body saws",s:"shorter range",t:"core"}],
+  "Pilates rings":[{m:"Ring inner-thigh squeezes",s:"fewer reps",t:"core"}],
+  "Balance discs":[{m:"Single-leg balance holds",s:"hold a wall",t:"core"}],
+  "Plyo boxes":[{m:"Box jumps",s:"step-ups",t:"plyo"}],
+  "Soft jump boxes":[{m:"Soft box jumps",s:"lower box / step-ups",t:"plyo"}],
+  "Step platforms":[{m:"Step-up burpees",s:"plain step-ups",t:"plyo"}],
+  "Rebounders":[{m:"Rebounder jumping jacks",s:"floor jacks",t:"cardio"}],
+  "Foam rollers":[{m:"Foam-roll recovery (active rest)",s:"as written",t:"recovery"}],
+  "Massage balls":[{m:"Trigger-point release (active rest)",s:"as written",t:"recovery"}],
+  "Stretch straps":[{m:"Assisted hamstring stretch (active rest)",s:"as written",t:"recovery"}],
+  "Mobility sticks":[{m:"Shoulder pass-throughs (active rest)",s:"as written",t:"recovery"}],
+  "Yoga mats":[{m:"Plank hold",s:"knees down",t:"core"}],
+  "Exercise mats":[{m:"Burpees",s:"step-back, no jump",t:"cardio"}],
+  "Punching bags":[{m:"Heavy-bag combos",s:"lighter, slower combos",t:"cardio"}],
+  "Focus mitts":[{m:"Mitt jab-cross drills",s:"slow technique reps",t:"cardio"}],
+  "Kick shields":[{m:"Push kicks on shield",s:"knee strikes",t:"cardio"}],
+  "Boxing gloves":[{m:"Shadow-boxing flurries",s:"lighter pace",t:"cardio"}],
+  "Weighted vests":[{m:"Vested squat holds",s:"remove the vest",t:"strength"}]
+};
+
+const EVENTS = [
+  {t:"good",txt:"⚡ ADRENALINE RUSH — your fastest member finishes a full extra round for the team. Bank it as a 30-second rest for everyone else."},
+  {t:"bad",txt:"💥 TRAP SPRUNG — the whole team owes 15 burpees before the next station unlocks."},
+  {t:"good",txt:"🧪 LUCKY POTION — skip the reps at your current station and advance for free."},
+  {t:"bad",txt:"🌪️ CHAOS STORM — reverse your rotation order and repeat the last station at half reps."},
+  {t:"good",txt:"🛡️ ALLY ARRIVES — split the next station's reps across one extra imaginary teammate."},
+  {t:"bad",txt:"🔒 LOCKED GATE — hold a plank as a team until everyone has completed 10 air squats."}
+];
+
+/* =================== STATE & HELPERS =================== */
+const state={participants:"Individual",length:"30",difficulty:"Intermediate",theme:"",equipment:new Set()};
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(p=>p[1]);
+
+/* =================== BUILD UI =================== */
+const themeSel=document.getElementById('theme');
+Object.keys(THEMES).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;themeSel.appendChild(o);});
+const surprise=document.createElement('option');surprise.value="__random";surprise.textContent="🎲 Surprise me!";themeSel.insertBefore(surprise,themeSel.firstChild);
+themeSel.value=Object.keys(THEMES)[0]; state.theme=themeSel.value;
+themeSel.onchange=e=>state.theme=e.target.value;
+
+const equipDiv=document.getElementById('equipment');
+const defaultOn=new Set(["Dumbbells","Kettlebells","Jump ropes","Rowing machines","Pull-up bars","Plyo boxes","Ab mats","Exercise mats","Battle ropes","Slam balls"]);
+Object.entries(EQUIPMENT).forEach(([cat,items])=>{
+  const det=document.createElement('details');det.className='equip-cat';det.open=true;
+  det.innerHTML=`<summary>${cat}<span>▾</span></summary>`;
+  const box=document.createElement('div');box.className='items';
+  items.forEach(it=>{
+    const id='eq_'+it.replace(/\W/g,'');
+    const on=defaultOn.has(it);
+    if(on)state.equipment.add(it);
+    const l=document.createElement('label');l.className='chk';
+    l.innerHTML=`<input type="checkbox" value="${it}" ${on?'checked':''}> ${it}`;
+    l.querySelector('input').onchange=e=>{e.target.checked?state.equipment.add(it):state.equipment.delete(it);};
+    box.appendChild(l);
+  });
+  det.appendChild(box);equipDiv.appendChild(det);
+});
+
+function segHandler(id,key){
+  document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{
+    document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); state[key]=b.dataset.val;
+  });
+}
+segHandler('participants','participants');segHandler('length','length');segHandler('difficulty','difficulty');
+
+document.getElementById('selAll').onclick=()=>{equipDiv.querySelectorAll('input').forEach(i=>{i.checked=true;state.equipment.add(i.value);});};
+document.getElementById('selNone').onclick=()=>{equipDiv.querySelectorAll('input').forEach(i=>{i.checked=false;});state.equipment.clear();};
+
+/* =================== GENERATION =================== */
+function repScheme(type,difficulty,mins){
+  const d={Beginner:0.8,Intermediate:1,Advanced:1.3}[difficulty];
+  if(type==="cardio")return `${Math.round(rand([10,12,15,18,20])*d)} cals / reps`;
+  if(type==="recovery")return `60 sec active recovery`;
+  if(type==="core")return `${Math.round(rand([20,25,30,40])*d)} reps`;
+  if(type==="plyo")return `${Math.round(rand([10,12,15,20])*d)} reps`;
+  return `${Math.round(rand([8,10,12,15])*d)} reps`;
+}
+
+function buildWorkout(){
+  let theme=state.theme;
+  if(theme==="__random")theme=rand(Object.keys(THEMES));
+  const T=THEMES[theme];
+  const mins=+state.length;
+  const stationCount={15:4,30:6,60:8,90:10}[mins];
+
+  const avail=[...state.equipment].filter(e=>MOVES[e]);
+  if(avail.length===0){return {error:true};}
+
+  // build candidate moves pool
+  let pool=[];
+  avail.forEach(eq=>MOVES[eq].forEach(mv=>pool.push({...mv,eq})));
+  pool=shuffle(pool);
+
+  const stations=[];
+  for(let i=0;i<stationCount;i++){
+    const mv=pool[i%pool.length];
+    stations.push({
+      num:i+1,
+      name:`${T.verbs[i%T.verbs.length].replace(/^\w/,c=>c.toUpperCase())} ${["the Gate","the Threshold","the Vault","the Chamber","the Bridge","the Tunnel","the Summit","the Ruins","the Core","the Sanctum"][i]}`,
+      move:mv.m, equip:mv.eq, scale:mv.s,
+      reps:repScheme(mv.t,state.difficulty,mins),
+      flavor:`Enemy contact ahead — push through to advance.`
+    });
+  }
+
+  const event=rand(EVENTS);
+  const boss={
+    name:T.enemy,
+    desc:T.boss,
+    challenge:(()=>{
+      const heavy=avail.filter(e=>MOVES[e][0].t==="strength"||MOVES[e][0].t==="cardio");
+      const b1=heavy.length?rand(heavy):rand(avail);
+      const b2=avail.filter(e=>e!==b1).length?rand(avail.filter(e=>e!==b1)):b1;
+      const r={Beginner:5,Intermediate:10,Advanced:15}[state.difficulty];
+      return `As a ${state.participants==="Group"?"team":"solo hero"}, complete a descending ladder of ${r}-9-7-5-3-1: `+
+             `${MOVES[b1][0].m} + ${MOVES[b2][0].m}. No rest until ${T.enemy} falls.`;
+    })()
+  };
+
+  return {theme,T,mins,stations,event,boss};
+}
+
+/* =================== RENDER =================== */
+function render(w){
+  const out=document.getElementById('output');
+  if(w.error){out.innerHTML=`<div class="placeholder"><div class="big">🚫</div><h3>No equipment selected</h3><p>Select at least one piece of equipment to forge a workout.</p></div>`;document.getElementById('toolbar').style.display='none';return;}
+  const {theme,T,mins,stations,event,boss}=w;
+  const teamRules = state.participants==="Group"
+    ? ["Work <b>round-robin</b>: teammate 1 starts Station 1, teammate 2 starts Station 2, and so on.",
+       "On the leader's call, everyone <b>rotates one station clockwise</b>.",
+       "A station is <b>cleared</b> only when every teammate has completed its reps.",
+       "Reps are <b>shared across the team</b> — split the total however you like, but no one rests until the round is banked.",
+       "Track total rounds on the whiteboard; fastest full clear sets the pace."]
+    : ["Work <b>round-robin</b> through the stations in order, one full pass = one round.",
+       "Complete all reps at a station before advancing.",
+       "Rest only between full rounds (max 60 sec).",
+       "Log each completed round as a tally on the whiteboard.",
+       "Beat your previous round count to level up."];
+
+  out.innerHTML=`
+  <div class="poster" id="poster">
+    <h2 class="title">${theme}</h2>
+    <p class="sub">${T.tag} · A QuestForge Mission</p>
+    <div class="meta">
+      <span class="pill">${state.participants}</span>
+      <span class="pill">${mins} min</span>
+      <span class="pill">${state.difficulty}</span>
+      <span class="pill">${stations.length} Stations</span>
+    </div>
+
+    <div class="sec">
+      <h3>📜 Mission Briefing</h3>
+      <p class="brief">${briefing(theme,T,state)}</p>
+    </div>
+
+    <div class="sec">
+      <h3>🗺️ Station Progression</h3>
+      ${stations.map(s=>`
+        <div class="station">
+          <div class="head"><div class="num">${s.num}</div><div class="sname">${s.name}</div></div>
+          <div class="flavor">${s.flavor}</div>
+          <div class="move">${s.move} — <span class="reps">${s.reps}</span></div>
+          <div class="equip">🎒 ${s.equip}</div>
+          <div class="scaling-mini">⬇ Scale: ${s.scale}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="sec">
+      <h3>🎲 Random Event</h3>
+      <div class="event"><b>Draw at the halfway point</b> (flip a coin / roll a die / pull a card):<br>${event.txt}</div>
+    </div>
+
+    <div class="sec">
+      <h3>👹 Final Boss Battle</h3>
+      <div class="boss">
+        <span class="label">BOSS: ${boss.name}</span><br>
+        <em>${boss.desc}.</em><br><br>${boss.challenge}
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>⚔️ Team Rules</h3>
+      <ul class="rules">${teamRules.map(r=>`<li>${r}</li>`).join('')}</ul>
+    </div>
+
+    <div class="sec">
+      <h3>🧗 Scaling Notes</h3>
+      <ul class="rules">
+        <li><b>Beginners:</b> use the per-station "Scale" line above and cut all rep counts by ~30%.</li>
+        <li>Drop one round from the boss ladder if time runs short.</li>
+        <li>Swap any jump for a step; reduce loads to keep clean form.</li>
+        <li>The random event is optional for first-timers.</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>🏆 Victory Condition</h3>
+      <div class="victory">${state.participants==="Group"?"Your team":"You"} ${T.win}!</div>
+    </div>
+
+    <p class="footer-note">⚒️ Forged by NerdStrength · ${new Date().toLocaleDateString()} · Train hard, roll dice, stay nerdy.</p>
+  </div>`;
+  document.getElementById('toolbar').style.display='flex';
+}
+
+function briefing(theme,T,s){
+  const who=s.participants==="Group"?"Gather your party of heroes":"Lone hero";
+  return `${who}, the hour is upon us. ${theme} is no drill — over the next ${s.length} minutes you must fight through ${s.length>30?'every':'each'} station, survive whatever fate throws your way, and face ${T.enemy} in single combat. Move fast, lift heavy, leave no one behind. Your goal: ${T.win}.`;
+}
+
+/* =================== EVENTS =================== */
+let current=null;
+document.getElementById('generate').onclick=()=>{current=buildWorkout();render(current);window.scrollTo({top:0,behavior:'smooth'});};
+document.getElementById('reroll').onclick=()=>{current=buildWorkout();render(current);};
+document.getElementById('exportPdf').onclick=()=>{
+  const el=document.getElementById('poster');
+  const name=(current&&current.theme?current.theme:'workout').replace(/\W+/g,'_');
+  html2pdf().set({
+    margin:8, filename:`QuestForge_${name}.pdf`,
+    image:{type:'jpeg',quality:0.98},
+    html2canvas:{scale:2,backgroundColor:'#fffef8'},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+    pagebreak:{mode:['avoid-all','css']}
+  }).from(el).save();
+};
+</script>
+</body>
+</html>
